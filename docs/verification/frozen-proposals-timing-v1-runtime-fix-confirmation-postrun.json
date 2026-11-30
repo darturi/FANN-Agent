@@ -55,7 +55,7 @@
       "work_directory_retained": true
     }
   ],
-  "analysis_directory": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results/reviews-frozen-proposals-timing-v1-runtime-fix-confirmation-20261021T160807Z.n5yrz2mk-analysis",
+  "analysis_directory": "/path/to/workspace/trials/torch-reviews-results/reviews-frozen-proposals-timing-v1-runtime-fix-confirmation-20261021T160807Z.n5yrz2mk-analysis",
   "analysis_files_sha256": {
     "diagnostics.py": "56698a8d6d1f0f6875fa295c796e5e8d33b03437ca3efdbc470fa4c42c19926c",
     "extraction.json": "a7a5aa00586e93c74a53c3f08ff3b7e9376224ad274df56009c5347bbc140d82",
@@ -70,7 +70,7 @@
   "blocks": 3,
   "bootstrap_samples": 10000,
   "bootstrap_seed": 20261019,
-  "campaign": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results/reviews-frozen-proposals-timing-v1-runtime-fix-confirmation-20261021T160807Z.n5yrz2mk",
+  "campaign": "/path/to/workspace/trials/torch-reviews-results/reviews-frozen-proposals-timing-v1-runtime-fix-confirmation-20261021T160807Z.n5yrz2mk",
   "canonical_acceptance_established": false,
   "controls": {
     "continue-light": {

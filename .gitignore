@@ -33,6 +33,12 @@ dist/
 # Generated release bundles and qualification output
 /release/
 .qualification/
+/trials/
+/research/
+/approval/
+/experiments/torch-clean-start-v4/checks/
+/experiments/torch-clean-start-v4/results/
+/experiments/torch-clean-start-v4/runs/
 
 # Internal agent planning documents and feature specifications
 IMPLEMENTATION_PLAN*.md
@@ -52,9 +58,19 @@ feature_spec*.md
 /pgvector.yaml
 .env
 .env.*
+*.env
 !.env.example
 !.env.sample
 !.env.template
+.aws/
+.ssh/
+.netrc
+credentials.json
+secrets.json
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Editors and operating systems
 .idea/

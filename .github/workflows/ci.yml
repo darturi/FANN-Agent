@@ -40,6 +40,13 @@ jobs:
         run: uv run --frozen mypy src/fannagent/api --check-untyped-defs --follow-imports=silent --ignore-missing-imports
       - name: Test core with synthetic fixtures
         run: uv run --frozen pytest -m 'not integration' -q
+      - name: Test clean-start research code with synthetic fixtures
+        env:
+          PYTHONPATH: experiments/filtered-ann-protocol-v3
+        run: >-
+          uv run --frozen pytest -q
+          experiments/filtered-ann-protocol-v3/tests
+          experiments/torch-clean-start-v4/tests
       - name: Build source distribution and wheel
         run: uv build
       - name: Install wheel into a separate environment

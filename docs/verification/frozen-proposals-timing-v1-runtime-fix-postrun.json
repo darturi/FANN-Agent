@@ -5,7 +5,7 @@
     "status": "inconclusive"
   },
   "activation_and_reuse_required": true,
-  "analysis_directory": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results/reviews-frozen-proposals-timing-v1-runtime-fix-training-20261021T044854Z.l3c__b58-analysis",
+  "analysis_directory": "/path/to/workspace/trials/torch-reviews-results/reviews-frozen-proposals-timing-v1-runtime-fix-training-20261021T044854Z.l3c__b58-analysis",
   "analysis_files_sha256": {
     "diagnostics.py": "688c2e8bc4b11af80c6c2d167124889970c7a2ca577163d9e1a60594a503bb01",
     "overview.json": "ad7274c810daa5705d2d12691c84a8399fe283f9d906bca5ab5c4c442d2a8063",
@@ -18,7 +18,7 @@
   "backend_calls": 323586,
   "bootstrap_samples": 10000,
   "bootstrap_seed": 20261019,
-  "campaign": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results/reviews-frozen-proposals-timing-v1-runtime-fix-training-20261021T044854Z.l3c__b58",
+  "campaign": "/path/to/workspace/trials/torch-reviews-results/reviews-frozen-proposals-timing-v1-runtime-fix-training-20261021T044854Z.l3c__b58",
   "candidate_count": 12,
   "canonical_acceptance_established": false,
   "confirmation_gate": "Training selection independently reproduced. One fixed candidate is eligible for the separately run 180-query held-out confirmation; no confirmation data was opened during this analysis.",

@@ -1,5 +1,9 @@
 # Measured performance of an agent-generated policy
 
+The [November clean-start experiments](clean-start-results.md) use a later
+protocol and different held-out panels. This page records the earlier portfolio
+case study.
+
 **The agent exported a stopping policy that reduced actual database query
 latency.** On the 300-case training workload, `cons_S32_64_128_t002` reduced mean
 latency by **12.69% including activation** and **13.54% on reuse**, while mean

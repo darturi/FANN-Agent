@@ -65,7 +65,7 @@
     "dispatch": 172.68910714285713
   },
   "cpu_profile_scope": "synthetic 768-D CPU only; no database I/O or Reviews queries",
-  "Torch_package": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-dispatch-overhead-v1",
+  "Torch_package": "/path/to/workspace/trials/torch-reviews-dispatch-overhead-v1",
   "planned_arms": 24,
   "planned_retained_pairs": 86400,
   "predicted_native_bypass_pairs": 52800,

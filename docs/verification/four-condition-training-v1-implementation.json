@@ -22,7 +22,7 @@
     "retained_pairs_per_block": 15600,
     "retained_pairs_total": 46800
   },
-  "archive": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results/four-condition-training-v1/torch-four-condition-training-v1.tar.gz",
+  "archive": "/path/to/workspace/trials/torch-reviews-results/four-condition-training-v1/torch-four-condition-training-v1.tar.gz",
   "archive_bytes": 3773048,
   "archive_file_count": 131,
   "archive_sha256": "3e4a013fb2530dab3d85dc94b1fcf5b3e133b3c1e0d8ecea75bbdd2f360af05b",
@@ -76,13 +76,13 @@
     "synthetic_only": true
   },
   "new_model_spend_usd": "0",
-  "package": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results/four-condition-training-v1/torch-four-condition-training-v1",
+  "package": "/path/to/workspace/trials/torch-reviews-results/four-condition-training-v1/torch-four-condition-training-v1",
   "package_manifest_sha256": "6a76b56b91aa138a28c48d5b4868742766de843b4038d034d4f8304b84eacc80",
   "real_reviews_queries_executed_locally": 0,
   "scope": "Nested-validation comparison of fitting procedures; not one deployable policy. Fresh independent confirmation required after any later global fit.",
-  "source_backup": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results/four-condition-training-v1/four-condition-training-v1-source.tar.gz",
+  "source_backup": "/path/to/workspace/trials/torch-reviews-results/four-condition-training-v1/four-condition-training-v1-source.tar.gz",
   "source_backup_sha256": "2dc54123c7fecc757af43ce57b04f884409d3884db99987e1f4a4c45c3d3c47d",
-  "source_directory": "/Users/danielarturi/Developer/JinyangLiWork/agent/experiments/four-condition-training-v1",
+  "source_directory": "/path/to/workspace/agent/experiments/four-condition-training-v1",
   "source_files_sha256": {
     "COMMANDS.txt": "bf730ddf75827a79954382f4e41682c032481c7d8350f7eeecd7a4c731f88bc1",
     "README.md": "938c7e82dda0ff124a4b426a6fe0704eef89921c62fcb879db3ed78b60014773",

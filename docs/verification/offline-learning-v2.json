@@ -21,7 +21,7 @@
       "original_ceiling_usd": "15",
       "provider_attempts": 42,
       "remaining_usd": "11.825334",
-      "shared_ledger": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results/reviews-policy-learning-20261019T145148Z.EJ34ct-agent/state.sqlite3",
+      "shared_ledger": "/path/to/workspace/trials/torch-reviews-results/reviews-policy-learning-20261019T145148Z.EJ34ct-agent/state.sqlite3",
       "uncertain_reserve_usd": "0.606208"
     },
     "canonical_acceptance_established": false,

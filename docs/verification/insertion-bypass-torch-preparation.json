@@ -1,7 +1,7 @@
 {
   "status": "prepared_and_locally_qualified",
-  "package": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-insertion-bypass-v1",
-  "archive": "/Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-insertion-bypass-v1.tar.gz",
+  "package": "/path/to/workspace/trials/torch-reviews-insertion-bypass-v1",
+  "archive": "/path/to/workspace/trials/torch-reviews-insertion-bypass-v1.tar.gz",
   "archive_sha256": "9aca0e93a749983e399c5c8cd494217d7d5d77a44414f8c8f4c45a92dbbedf07",
   "archive_bytes": 10016385,
   "manifest_sha256": "dbec33d4cfe0abb2acc921e6c6c18a89068704ccf52d6dcff5baef055c920a82",

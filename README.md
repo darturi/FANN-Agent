@@ -16,6 +16,8 @@ recorded latency reductions. [Inspect the policy and measurements](docs/results.
 
 **Status: active research and development.** This branch presents the system,
 the experimental approach, and a recorded agent-to-measurement case study.
+The [November clean-start results](docs/clean-start-results.md) cover a later
+held-out Reviews evaluation and a pilot comparison of discovery goals.
 
 ## Explore the project
 
