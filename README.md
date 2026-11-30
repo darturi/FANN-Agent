@@ -25,8 +25,10 @@ integration. FANNAgent builds on mini-swe-agent's base loop and model interfaces
   no proposal was accepted.
 - [Agent architecture](docs/agent-design.md): tools, context, budgets, sandboxing,
   durable evidence, interruption recovery, and separate evaluation controls.
-- [Research results](docs/results.md): training feasibility, held-out failure,
-  and the limits of the current findings.
+- [November clean-start results](docs/clean-start-results.md) cover the guided
+  held-out result and a pilot comparison of discovery goals.
+- [Portfolio results](docs/results.md) describe the earlier timing study and
+  its held-out recall failure.
 - [Verification record](docs/showcase/validation.md): the checks performed for
   this portfolio snapshot and the qualification boundaries.
 

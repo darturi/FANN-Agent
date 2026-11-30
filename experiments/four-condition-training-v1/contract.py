@@ -32,7 +32,7 @@ CONFIG = {
     'ab_comparison': AB, 'canonical_acceptance_established': False,
     'maximum_measurement_seconds': 6600, 'maximum_backend_calls': 70000,
     'resources': {'cpus': 4, 'memory_gib': 32, 'wall_hours': 2},
-    'source_prepared': '/scratch/dar579/torch-reviews/torch-reviews-size-sweep.ihFoep/prepared/size-247286',
+    'source_prepared': '/path/to/qualified/reviews-index',
     'image_sha256': '7cbaab49d5ed4772176df0c4fe0f64f0482ec972fb48d2af598b1b6c97857d9a',
     'original_module_sha256': '77d38cad937d7c6d561d7f44ce447629ba913495ac732876fb50c9769d99680b',
     'frozen_query_method_sha256': 'c0c7a5b45bc272765110450c72f70eafb0f2a7ab3034c036a18bff0fc049279b',

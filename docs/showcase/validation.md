@@ -1,7 +1,7 @@
 # Portfolio snapshot validation
 
 Prepared October 22, 2026. The candidate retains the committed runtime and
-learning tools inherited by `docs/application-ready`. The only runtime-source
+learning tools inherited by the branch now named `public-facing`. The only runtime-source
 edit in the publication pass wraps one overlong controller condition; its parsed
 syntax tree matches the original. Prompts, policies, datasets, statistical gates,
 test implementations, and original research artifacts were not changed.
@@ -77,7 +77,53 @@ The separate pgvector source retains its earlier qualification records and limit
 Public package-registry or image publication is outside this portfolio snapshot.
 
 The selected source is published at the [`portfolio-v1` tag](https://github.com/darturi/FANN-Agent/tree/portfolio-v1).
-That tag remains the reproducible portfolio snapshot.
+`main` and the active research worktree remain separate from publication work.
+
+## Portfolio narrative update — October 23, 2026
+
+The `public-facing` narrative now foregrounds the author's experimental
+approach and agent design: architecture decisions, the stopping oracle,
+evaluation methodology, workload, and the connection from an agent export to
+measured database latency reductions. The original `portfolio-v1` tag and its
+release checks above describe the earlier frozen publication.
+
+Verification for this documentation update checked 133 local reading-path links,
+Markdown fences and JSON examples, ten original source-file hashes, both query
+inventory hashes, and the selected policy's lineage. The projected inventories
+contain 300 training and 180 held-out cases in 100 and 60 disjoint vector groups;
+all three filter variants of each group use the same vector. The original
+training corpus contains 2,397 stop labels and 19 qualified features.
+
+The results tables were formatted directly from the original verification JSON.
+Absolute timings, percentage reductions, recall values, per-filter reductions,
+and candidate-specific timing-pair counts were checked against those records.
+The original policy tree in the curated agent trace matches the frozen timing
+candidate's fields, and its policy hash matches both measurement stages.
+
+Runtime source, tests, dependency files, original verification records, and the
+curated agent trace are unchanged. No model call, database execution, fitting,
+or scientific reanalysis was performed. The runtime release suite was not rerun
+for this documentation-only revision.
+
+## Documentation and installation sync — October 23, 2026
+
+Selected documentation updates were copied from `main` at `894e59d` into
+`public-facing`: complete source-clone instructions in the local demo, a clear
+distinction between the public source installation and locally assembled bundles,
+direct source/test links in the engineering summary, and contribution wording.
+The public-facing narrative, research results, and evidence remain unchanged.
+
+Both installation guides and the contribution page match the source commit.
+The first-run shell blocks match `main` exactly. Verification resolved 166 local
+reading-path links, syntax-checked six shell blocks, parsed JSON examples, and
+checked Markdown fences and whitespace. Official PyPI package-record endpoints
+returned HTTP 404 for both `fannagent` and `fannagent-pgvector` on this date.
+
+All writes were restricted to five documentation files in the public-facing
+checkout. No command ran in the development checkout or experiment directories;
+no environment was installed or rebuilt. Runtime source, tests, dependencies,
+experiment files, recorded results, evidence, `main`, and the development branch
+were not changed. The runtime suite and database/model workflows were not rerun.
 
 ## Default GitHub landing page
 

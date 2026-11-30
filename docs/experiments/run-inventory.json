@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "observed_at": "2026-10-21T11:38:37-04:00",
-  "workspace_root": "/Users/danielarturi/Developer/JinyangLiWork",
+  "workspace_root": "/path/to/workspace",
   "scope_roots": [
     "trials",
     "agent/runs",
@@ -2745,7 +2745,7 @@
           "sha256": "d9fa66d4e12915d39d23970440a34fa5cede5a1deed43b99724fc9fe77414229"
         }
       ],
-      "remote_campaign": "/home/dar579/torch-reviews-results/reviews-20261015T142227Z.Vo0iYp",
+      "remote_campaign": "/path/to/hpc-home/torch-reviews-results/reviews-20261015T142227Z.Vo0iYp",
       "reproduction_reference": "trials/torch-reviews-first/README.md"
     },
     {
@@ -2758,7 +2758,7 @@
           "sha256": "869db1807b331edd822c420bfdf66de5a0a3b680993a5ef2251d57b4d6071b76"
         }
       ],
-      "remote_campaign": "/home/dar579/torch-reviews-results/reviews-lifecycle-20261015T151142Z.ccXL4N",
+      "remote_campaign": "/path/to/hpc-home/torch-reviews-results/reviews-lifecycle-20261015T151142Z.ccXL4N",
       "reproduction_reference": "trials/torch-reviews-first/README.md"
     },
     {
@@ -2771,7 +2771,7 @@
           "sha256": "e3ab21960cf3d33e33538c340721db97162c6004c85f20ddc2e6b8d1e177bd8f"
         }
       ],
-      "remote_campaign": "/home/dar579/torch-reviews-results/reviews-20261015T142227Z.Vo0iYp",
+      "remote_campaign": "/path/to/hpc-home/torch-reviews-results/reviews-20261015T142227Z.Vo0iYp",
       "reproduction_reference": "trials/torch-reviews-first/README.md"
     },
     {
@@ -2784,7 +2784,7 @@
           "sha256": "73f6fb4a5ad80ed48993d7ec960aaf6bd9656189d438efff98b3e4761b2ba514"
         }
       ],
-      "remote_campaign": "/home/dar579/torch-reviews-results/reviews-reference-20261018T234510Z.UA52vD",
+      "remote_campaign": "/path/to/hpc-home/torch-reviews-results/reviews-reference-20261018T234510Z.UA52vD",
       "reproduction_reference": "trials/torch-reviews-first/README.md"
     },
     {
@@ -2797,7 +2797,7 @@
           "sha256": "344e7f9afd4eeec2c3fdb1a53c42a406e3cef4466e194644780a6dd2b307e4d3"
         }
       ],
-      "remote_campaign": "/home/dar579/torch-reviews-results/reviews-20261015T141436Z.rf2vvnwf",
+      "remote_campaign": "/path/to/hpc-home/torch-reviews-results/reviews-20261015T141436Z.rf2vvnwf",
       "reproduction_reference": "trials/torch-reviews-first/README.md"
     },
     {

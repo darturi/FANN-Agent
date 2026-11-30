@@ -7,7 +7,7 @@
     "independent"
   ],
   "native_qualification": "ARM64: 18 passed across two backup methods",
-  "native_results_reference": "/Users/danielarturi/Developer/JinyangLiWork/agent-pgvector/.qualification/769392a820/results.json",
+  "native_results_reference": "/path/to/workspace/agent-pgvector/.qualification/769392a820/results.json",
   "core_extension_tests": 40,
   "harness_regression_tests": 76,
   "container_integration_tests": 1,

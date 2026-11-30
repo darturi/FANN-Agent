@@ -71,7 +71,7 @@ reading or reanalyzing saved results.
 ### Torch campaigns, agent learning and follow-ups
 
 All Torch names below are exact saved campaign identifiers. Unless otherwise
-specified, remote results originated under `/home/dar579/torch-reviews-results/`.
+specified, remote results originated under `/path/to/hpc-home/torch-reviews-results/`.
 Remote locations are historical provenance; current existence was not verified
 because noninteractive SSH authentication failed during the backup audit.
 
@@ -141,7 +141,7 @@ checksum to compare, not that the archive has been historically authenticated.
 Check an archive with its existing sidecar from the directory containing both:
 
 ```sh
-cd /Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results
+cd /path/to/workspace/trials/torch-reviews-results
 shasum -a 256 -c reviews-frozen-proposals-timing-v1-runtime-fix-training-20261021T044854Z.l3c__b58.tar.gz.sha256
 ```
 
@@ -165,7 +165,7 @@ The following is the archived recipe, provided for future reproduction. Creating
 this index did not execute it or reopen confirmation data:
 
 ```sh
-cd /Users/danielarturi/Developer/JinyangLiWork
+cd /path/to/workspace
 bash trials/torch-reviews-frozen-proposals-timing-v1-runtime-fix/run.sh analyze \
   --campaign trials/torch-reviews-results/reviews-frozen-proposals-timing-v1-runtime-fix-training-20261021T044854Z.l3c__b58
 ```
@@ -212,7 +212,7 @@ and backup receipts when available. Preserve prior status and evidence.
 Regenerate the detailed local inventory and archive hashes from the workspace:
 
 ```sh
-cd /Users/danielarturi/Developer/JinyangLiWork
+cd /path/to/workspace
 python3 agent/docs/experiments/build_catalog.py --hash-archives
 ```
 

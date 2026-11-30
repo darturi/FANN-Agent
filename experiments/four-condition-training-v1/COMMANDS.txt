@@ -1,62 +1,67 @@
+Set WORKSPACE, TORCH_TARGET (user@transfer-host), and TORCH_HOST_KEY_ALIAS
+for your environment before using the historical workstation commands.
+The scheduler account and prepared index must come from an authorized
+research environment.
+
 Run these blocks in order. Submit once. No model calls or confirmation queries.
 
 MAC TERMINAL: verify and upload.
 
 (
     set -euo pipefail
-    cd /Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results/four-condition-training-v1
+    cd "$WORKSPACE/trials/torch-reviews-results/four-condition-training-v1"
     torch_package='torch-four-condition-training-v1'
     shasum -a 256 -c "${torch_package}.tar.gz.sha256"
     scp \
-        -o HostKeyAlias=dtn.torch.hpc.nyu.edu \
+        -o HostKeyAlias="$TORCH_HOST_KEY_ALIAS" \
         -o HostKeyAlgorithms=ssh-ed25519 \
         -o StrictHostKeyChecking=yes \
         -o UpdateHostKeys=no \
         "${torch_package}.tar.gz" "${torch_package}.tar.gz.sha256" \
-        dar579@dtn012.hpc.nyu.edu:/home/dar579/
+        "$TORCH_TARGET:~/"
 )
 
 TORCH LOGIN TERMINAL: verify, extract and submit once.
 
 (
     set -euo pipefail
-    cd /home/dar579
+    cd "$HOME"
     torch_package='torch-four-condition-training-v1'
     sha256sum -c "${torch_package}.tar.gz.sha256"
     test ! -e "$torch_package"
     tar -xzf "${torch_package}.tar.gz"
-    source /home/dar579/torch-reviews-first/torch.env
-    export TORCH_SLURM_ACCOUNT=torch_pr_288_courant
-    python3 "/home/dar579/${torch_package}/control.py" submit \
-        /home/dar579/torch-reviews-first \
-        /home/dar579/torch-reviews-results
+    source "$HOME/torch-reviews-first/torch.env"
+    : "${TORCH_SLURM_ACCOUNT:?Set your authorized scheduler account}"
+    python3 "$HOME/${torch_package}/control.py" submit \
+        "$HOME/torch-reviews-first" \
+        "$HOME/torch-reviews-results"
 )
 
 TORCH LOGIN TERMINAL: status of all five allocations, even after a fresh login.
 
-python3 /home/dar579/torch-four-condition-training-v1/control.py status
+python3 "$HOME/torch-four-condition-training-v1/control.py" status
 
 TORCH LOGIN TERMINAL: collect after all five allocations complete with exit 0.
 
-python3 /home/dar579/torch-four-condition-training-v1/control.py collect
+python3 "$HOME/torch-four-condition-training-v1/control.py" collect
 
 MAC TERMINAL: download the full raw/analysis archive after successful collection.
 
 (
     set -euo pipefail
-    cd /Users/danielarturi/Developer/JinyangLiWork/trials/torch-reviews-results
+    cd "$WORKSPACE/trials/torch-reviews-results"
     torch_transfer_options=(
-        -o HostKeyAlias=dtn.torch.hpc.nyu.edu
+        -o HostKeyAlias="$TORCH_HOST_KEY_ALIAS"
         -o HostKeyAlgorithms=ssh-ed25519
         -o StrictHostKeyChecking=yes
         -o UpdateHostKeys=no
     )
-    torch_run="$(ssh "${torch_transfer_options[@]}" dar579@dtn012.hpc.nyu.edu \
-        'cat /home/dar579/torch-four-condition-training-v1/submission-binding.json' |
+    torch_run="$(ssh "${torch_transfer_options[@]}" "$TORCH_TARGET" \
+        'cat "$HOME/torch-four-condition-training-v1/submission-binding.json"' |
         python3 -c 'import json,sys; print(json.load(sys.stdin)["campaign"])')"
     scp "${torch_transfer_options[@]}" \
-        "dar579@dtn012.hpc.nyu.edu:${torch_run}.tar.gz" \
-        "dar579@dtn012.hpc.nyu.edu:${torch_run}.tar.gz.sha256" .
+        "$TORCH_TARGET:${torch_run}.tar.gz" \
+        "$TORCH_TARGET:${torch_run}.tar.gz.sha256" .
     shasum -a 256 -c "$(basename "$torch_run").tar.gz.sha256"
 )
 
