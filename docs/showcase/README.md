@@ -41,6 +41,9 @@ identifies the path actually exercised by the recorded conversation.
 The [contributions page](../CONTRIBUTIONS.md) identifies Daniel's engineering and
 credits mini-swe-agent, LiteLLM, PostgreSQL, pgvector, and the data sources.
 
+The [November clean-start results](../clean-start-results.md) cover a later
+guided evaluation and a pilot comparison on sealed Reviews panels.
+
 ## Inspect or run it
 
 - [Curated agent trace](agent-trace.json): selected original commands, assessments,

@@ -4,6 +4,12 @@ Created: October 22, 2026
 
 Status: Complete — minimum portfolio snapshot published and verified
 
+Follow-up, October 22: the author requested that the default GitHub landing page
+receive the portfolio presentation and corrected installation instructions.
+This supersedes the earlier restriction on updating `main` for documentation,
+licensing, and CI only. Active research branches, workspaces, runtime behavior,
+research records, and the published `portfolio-v1` tag remain preserved.
+
 ## Objective
 
 Prepare a public repository link suitable for job applications and a future

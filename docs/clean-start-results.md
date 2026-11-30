@@ -22,6 +22,9 @@ latency and at most 5% relative recall loss. All timing controls passed, result
 counts were preserved, and no runtime or fuel faults occurred. Recall decreased
 on 362 cases. The intervals describe this query panel and allocation.
 
+The guided frozen policy has canonical SHA-256
+`7e301d4f3e5013ac3a1b13c32a7377ae74034faaebea8fb05ff4d2ce768a3493`.
+
 ## Pilot comparison of discovery goals
 
 A later campaign compared a fixed 40% latency target with a discovery arm
@@ -56,3 +59,5 @@ cover policy validation, independent discovery, freezing, resource accounting,
 evaluation, and paired timing. Reproducing the recorded Torch measurements
 also requires the sealed benchmark inputs, native runtime, and private
 execution records held with the research artifacts.
+
+Historical verification records use generic paths for local and cluster files.
