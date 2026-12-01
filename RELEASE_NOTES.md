@@ -1,5 +1,12 @@
 # Unreleased
 
+Add the [clean-start research workflow](experiments/torch-clean-start-v4/) for
+budgeted policy discovery, automatic freezing, and held-out evaluation. Add the
+broad-policy compiler and reference interpreter used by that workflow. CI runs
+the protocol and clean-start synthetic suites on Python 3.12 and 3.13. The
+[November results](docs/clean-start-results.md) summarize the native Reviews
+experiments and describe the assets needed to reproduce them.
+
 Add a local release bundle, repeatable host installer, Docker controller launcher,
 packaged `init` templates and extension-owned `doctor` checks. Package the sandbox
 tool client and pin sandbox dependencies. Preserve run paths across launch modes,

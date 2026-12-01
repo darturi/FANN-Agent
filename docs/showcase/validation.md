@@ -1,4 +1,20 @@
-# Portfolio snapshot validation
+# Validation
+
+## November 2026 clean-start release
+
+[PR #1](https://github.com/darturi/FANN-Agent/pull/1) brought the clean-start
+research code, synthetic tests, and [November results](../clean-start-results.md)
+into `main`. The review candidate passed 211 core tests, 107 research tests,
+Ruff, and SDK typing locally. The source distribution and wheel built, and the
+installed synthetic demo completed with zero provider calls.
+
+The [pull request CI run](https://github.com/darturi/FANN-Agent/actions/runs/46489035689)
+passed on Python 3.12 and 3.13, and the GitGuardian check passed on the pull
+request. The CI matrix exercises the core and research tests and the installed
+wheel. The recorded Reviews measurements come from the separately qualified
+native experiments described in the November results.
+
+## October 2026 portfolio snapshot
 
 Prepared October 22, 2026. The candidate retains the committed runtime and
 learning tools inherited by the branch now named `public-facing`. The only runtime-source
@@ -6,7 +22,7 @@ edit in the publication pass wraps one overlong controller condition; its parsed
 syntax tree matches the original. Prompts, policies, datasets, statistical gates,
 test implementations, and original research artifacts were not changed.
 
-## Local checks
+### Local checks
 
 Verification used a temporary clone and a new locked environment on macOS ARM64,
 Python 3.12.7, and uv 0.11.14. No test outputs were written to the research checkout.
@@ -30,7 +46,7 @@ secret format is detectable. Historical reports retain local/HPC provenance path
 and external workspace links; those are not inputs required by the demo. The
 portfolio entry points and curated trace use repository-contained evidence.
 
-## Continuous integration
+### Continuous integration
 
 The [CI workflow](../../.github/workflows/ci.yml) checks Python 3.12 and 3.13 on
 Linux. It installs the frozen dependency lock, runs ordinary tests, lint and SDK
@@ -48,7 +64,7 @@ That exact commit is published as `portfolio-v1`. The wheel includes the MIT
 license and upstream attribution notice. This completion record was added on the
 documentation branch after publication; the release tag remains unchanged.
 
-## Public source checks
+### Public source checks
 
 Both repositories' `portfolio-v1` tags are publicly accessible. The final
 unauthenticated HTTPS check resolved all 57 reading-path links, including source,
@@ -63,7 +79,7 @@ and backend discovery: core `0.2.0` and pgvector extension `0.1.0`, with `fake` 
 tag points to `05e5450`, which retains runtime source from `09590fd` and adds only
 its README and MIT license. No new native qualification is claimed.
 
-## Qualification boundaries
+### Qualification boundaries
 
 The scripted demo verifies a synthetic lifecycle, not database performance or
 model-directed discovery. The [annotated real run](agent-run.md) documents existing
@@ -77,7 +93,6 @@ The separate pgvector source retains its earlier qualification records and limit
 Public package-registry or image publication is outside this portfolio snapshot.
 
 The selected source is published at the [`portfolio-v1` tag](https://github.com/darturi/FANN-Agent/tree/portfolio-v1).
-`main` and the active research worktree remain separate from publication work.
 
 ## Portfolio narrative update — October 23, 2026
 
