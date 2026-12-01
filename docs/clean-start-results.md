@@ -6,6 +6,25 @@ model nominated a policy and the controller froze it automatically. On the
 sealed Reviews test panel, the frozen policy reduced mean latency by **46.63%**
 with **3.33% relative mean recall@10 loss** against native search.
 
+## November 20 abstention
+
+In an earlier clean-start run, the agent voluntarily abstained with discovery
+budget remaining. Queries continued with native search, giving **0% operational
+latency savings**. After the model closed, the evaluator timed a separate
+policy fitted with hindsight to the 1,925-case panel. It reduced mean latency
+by **67.67%** (paired 95% interval, 65.96% to 69.38%) and preserved recall
+and result counts on every case. The hindsight fit used outcomes from the
+same panel it was timed on. The agent had access only to evidence it acquired
+during development. [November 20 comparison report](https://github.com/darturi/FANN-Agent/blob/68d3cd7b0418652de6ede40e2281f9bea3c242ce/experiments/torch-clean-start-v4/results/comparison-v1/REPORT.md)
+
+A collector defect limited the evidence available to the agent. Requesting
+`checkpoint` alongside other features caused two initial acquisitions
+(**203 observations**) to omit the requested nonconstant feature values.
+The stop outcomes were still measured. The agent identified the missing values
+and recovered those features in later requests by omitting `checkpoint`.
+The collector fix landed after the model closed. The recorded run and final
+comparison used the original code. [Collector fix and regression test](https://github.com/darturi/FANN-Agent/commit/e623c4e89137d4828597c42017cfc199676426d3)
+
 ## Guided discovery
 
 The evaluator ran after model closure on 275 vectors under six scalar filters
