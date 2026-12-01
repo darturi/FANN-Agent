@@ -7,10 +7,10 @@ required. The initial dependency installation needs network access.
 ## Source installation
 
 Install [uv](https://docs.astral.sh/uv/) first. It can provision Python 3.12.
-Clone the public `portfolio-v1` snapshot and run:
+Clone the current public source from `main` and run the lifecycle below.
 
 ```sh
-git clone --branch portfolio-v1 --single-branch https://github.com/darturi/FANN-Agent.git
+git clone --branch main --single-branch https://github.com/darturi/FANN-Agent.git
 cd FANN-Agent
 uv sync --frozen --python 3.12
 demo_dir="$(mktemp -d)"
@@ -29,6 +29,9 @@ uv run --frozen fannagent report --run "$demo_dir/run"
 uv run --frozen fannagent status --run "$demo_dir/run"
 uv run --frozen fannagent clean --run "$demo_dir/run"
 ```
+
+To use the original portfolio snapshot, substitute `portfolio-v1` for `main`
+in the clone command.
 
 `init` generates a configuration with `backend.name: fake` and `model.model:
 scripted`. Keep that configuration for this example. Initialization refuses to
@@ -53,10 +56,7 @@ existing provider-backed behavior.
 
 Cleanup removes owned operational resources and retains state and the report.
 Generated files are under `$demo_dir`, including the mini-swe-agent configuration.
-The demo does not need `trials/`, other repositories, source databases, local
-installation bundles, or archived images.
-Source installation is the supported path; `fannagent` and `fannagent-pgvector`
-are not currently published on PyPI.
+The demo runs from this checkout and its locked Python dependencies.
 
 ## Installed-wheel check
 
