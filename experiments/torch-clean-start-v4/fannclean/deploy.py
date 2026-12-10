@@ -52,7 +52,25 @@ Datum fannclean_prewarm_index(PG_FUNCTION_ARGS) {
 """
 
 
-def software_tree(source, target, *, date_filters=False):
+def native_attach_rows(text, rows):
+    start = "PG_FUNCTION_INFO_V1(fannbench_confirm_attach);"
+    end = "PG_FUNCTION_INFO_V1(fannbench_confirm_last);"
+    before, first, rest = text.partition(start)
+    attach, last, after = rest.partition(end)
+    if not (first and last):
+        raise ValueError("missing native shared membership attach function")
+    for pattern in (
+        "{heap, index, 247286, expectedPassing}",
+        "expectedPassing > 247286",
+        "PG_RETURN_INT32(247286);",
+    ):
+        if attach.count(pattern) != 1:
+            raise ValueError("native shared membership row count did not match exactly")
+        attach = attach.replace(pattern, pattern.replace("247286", str(rows)))
+    return before + first + attach + last + after
+
+
+def software_tree(source, target, *, date_filters=False, rows=247_286):
     """Copy software, replacing every fitted policy header with data-free stubs."""
     source, target = Path(source), Path(target)
     if any(p.is_symlink() for p in source.rglob("*")):
@@ -96,6 +114,8 @@ def software_tree(source, target, *, date_filters=False):
         text, matches = re.subn(old, allowed, text)
         if matches != 1:
             raise ValueError("native arXiv condition binding did not match the qualified engine")
+    if rows != 247_286:
+        text = native_attach_rows(text, rows)
     p.write_text(text)
     if "PG_FUNCTION_INFO_V1(fannclean_prewarm_index);" not in text:
         p.write_text(text + PREWARM)
@@ -240,13 +260,22 @@ def package(
     comparison=None,
     asset_stage=None,
     date_ranges=None,
+    rows=None,
 ):
     """Offline preparation only. No Docker, database, provider or scheduler invocation."""
     root = Path(root).resolve()
     if asset_stage is not None:
         if any(
             v is not None
-            for v in (engine_source, snapshot, image, research_image, database_user, date_ranges)
+            for v in (
+                engine_source,
+                snapshot,
+                image,
+                research_image,
+                database_user,
+                date_ranges,
+                rows,
+            )
         ):
             raise ValueError("choose a recorded static asset stage or provide explicit assets")
         deployment, snapshot_seal, database_user, engine_source = recorded_assets(asset_stage)
@@ -276,6 +305,9 @@ def package(
         raise ValueError("output must be separate from static source/input trees")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", research_image):
         raise ValueError("offline research image must be pinned by digest")
+    rows = 247_286 if rows is None else rows
+    if type(rows) is not int or not 0 < rows < 2**31:
+        raise ValueError("the static corpus row count must be a positive 32-bit integer")
     task = prepare(root, cases, limits, comparison=comparison, date_ranges=date_ranges)
     code = root / "code"
     if (PROJECT / "host-vendor").is_dir():
@@ -299,7 +331,9 @@ def package(
         code / "experiments/filtered-ann-protocol-v3/fannproto3",
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
     )
-    software_tree(engine_source, root / "private/engine", date_filters=date_ranges is not None)
+    software_tree(
+        engine_source, root / "private/engine", date_filters=date_ranges is not None, rows=rows
+    )
     api = root / "agent/api"
     shutil.copyfile(PROJECT / "src/fannagent/api/broad_policy.py", api / "broad_contract.py")
     from .comparison import INDEPENDENT_MODE
@@ -309,7 +343,7 @@ def package(
     shutil.copyfile(EXPERIMENT / "fannclean/recall.py", api / "recall.py")
     backend = {
         "snapshot": "/database-snapshot",
-        "rows": 247286,
+        "rows": rows,
         "database": "torch_reviews",
         "pg_ctl": "/opt/postgresql/bin/pg_ctl",
     }

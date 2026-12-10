@@ -1,10 +1,26 @@
 import pytest
 from fannclean.arxiv_preflight import probe
 from fannclean.core import ARXIV_FILTERS, prepare, read
+from fannclean.deploy import native_attach_rows
 from fannclean.engine import bindings
 from fannproto3.compiler import compile_programs
 
 from fannagent.api.broad_policy import condition_name
+
+
+def test_scaled_native_attach_checks_the_sealed_membership_row_count():
+    source = """PG_RETURN_INT32(247286);
+PG_FUNCTION_INFO_V1(fannbench_confirm_attach);
+uint32 expected[4] = {heap, index, 247286, expectedPassing};
+if (expectedPassing < 0 || expectedPassing > 247286) fail();
+PG_RETURN_INT32(247286);
+PG_FUNCTION_INFO_V1(fannbench_confirm_last);
+"""
+    assert native_attach_rows(source, 1_000_000) == (
+        "PG_RETURN_INT32(247286);\n" + source.split("\n", 1)[1].replace("247286", "1000000")
+    )
+    with pytest.raises(ValueError, match="row count did not match"):
+        native_attach_rows(source.replace("> 247286", "> row_limit"), 1_000_000)
 
 
 def test_arxiv_task_and_compiler_keep_date_programs_with_their_workload(tmp_path):

@@ -1,4 +1,4 @@
-"""Prepare the size-matched arXiv benchmark and its stopped PostgreSQL snapshot."""
+"""Prepare a nested arXiv corpus and its stopped PostgreSQL snapshot."""
 
 import argparse
 import hashlib
@@ -27,7 +27,17 @@ def rank(value, purpose):
     return hashlib.sha256(f"fannagent/arxiv-titles-384/v1/{purpose}/{value}".encode()).digest()
 
 
-def prepare_data(source, output):
+def validate_row_count(rows):
+    if type(rows) is not int or not 1_000 <= rows <= SOURCE_ROWS:
+        raise ValueError("arXiv corpus size must be between 1,000 and the source row count")
+
+
+def corpus_digest(ordinals):
+    return hashlib.sha256(np.asarray(ordinals, dtype="<i8").tobytes()).hexdigest()
+
+
+def prepare_data(source, output, *, rows=ROWS):
+    validate_row_count(rows)
     archive_path = source / "arxiv.tar.gz"
     if sha(archive_path) != ARCHIVE_SHA256:
         raise ValueError("unexpected Qdrant benchmark archive SHA-256")
@@ -45,14 +55,21 @@ def prepare_data(source, output):
                     ):
                         shutil.copyfileobj(stream, out, 4 * 1024 * 1024)
                     members.remove(member.name)
-        prepare_members(directory, output)
+        prepare_members(directory, output, rows=rows)
 
 
-def prepare_members(source, output):
+def prepare_members(source, output, *, rows=ROWS):
+    validate_row_count(rows)
     vectors = np.load(source / "vectors.npy", mmap_mode="r", allow_pickle=False)
     if vectors.shape != (SOURCE_ROWS, DIMENSION) or vectors.dtype != np.dtype("<f4"):
         raise ValueError("unexpected Qdrant vector matrix")
-    ordinals = sorted(sorted(range(SOURCE_ROWS), key=lambda i: rank(i, "corpus"))[:ROWS])
+    ranked_ordinals = sorted(range(SOURCE_ROWS), key=lambda i: rank(i, "corpus"))[:rows]
+    base = (
+        {"rows": ROWS, "corpus_row_ids_sha256": corpus_digest(sorted(ranked_ordinals[:ROWS]))}
+        if rows > ROWS
+        else None
+    )
+    ordinals = sorted(ranked_ordinals)
     selected = set(ordinals)
     dates = []
     rows_read = 0
@@ -73,15 +90,15 @@ def prepare_members(source, output):
             out.write(source_id)
             out.write(struct.pack("!ihh", 4 + DIMENSION * 4, DIMENSION, 0))
             out.write(vector.astype(">f4").tobytes())
-        if rows_read != SOURCE_ROWS or len(dates) != ROWS:
+        if rows_read != SOURCE_ROWS or len(dates) != rows:
             raise ValueError("Qdrant vector and payload rows do not align")
         out.write(struct.pack("!h", -1))
 
     dates = np.sort(dates)
     ranges, counts = {}, {}
     for condition, fraction in zip(ARXIV_FILTERS[1:], FRACTIONS, strict=True):
-        size = round(fraction * ROWS)
-        first = (ROWS - size) // 2
+        size = round(fraction * rows)
+        first = (rows - size) // 2
         lo, hi = int(dates[first]), int(dates[first + size - 1])
         ranges[str(condition)] = [lo, hi]
         counts[str(condition)] = int(np.count_nonzero((lo <= dates) & (dates <= hi)))
@@ -123,11 +140,10 @@ def prepare_members(source, output):
         {
             "source_archive_sha256": ARCHIVE_SHA256,
             "source_rows": SOURCE_ROWS,
-            "rows": ROWS,
+            "rows": rows,
             "dimension": DIMENSION,
-            "corpus_row_ids_sha256": hashlib.sha256(
-                np.asarray(ordinals, dtype="<i8").tobytes()
-            ).hexdigest(),
+            "corpus_row_ids_sha256": corpus_digest(ordinals),
+            **({"nested_base": base} if base is not None else {}),
             "date_condition_counts": counts,
             "unique_published_date_query_vectors": len(queries),
             "query_groups": dict(SPLIT),
@@ -140,6 +156,8 @@ def build_snapshot(inputs, snapshot, pg_bin):
     if os.getuid() == 0:
         raise ValueError("PostgreSQL snapshot construction needs an unprivileged user")
     manifest = read(inputs / "manifest.json")
+    expected_rows = manifest["rows"]
+    validate_row_count(expected_rows)
     copy_file = inputs / "rows.copy"
     if sha(copy_file) != manifest["sha256"][copy_file.name]:
         raise ValueError("COPY input changed since arXiv preparation")
@@ -188,6 +206,12 @@ CREATE TABLE arxiv_titles (id bigint PRIMARY KEY, update_date_ts bigint NOT NULL
                     "COPY arxiv_titles FROM STDIN WITH (FORMAT binary)",
                     stdin=stream,
                 )
+            loaded_rows = subprocess.check_output(
+                [*psql, "-d", "arxiv_titles", "-At", "-c", "SELECT count(*) FROM arxiv_titles"],
+                text=True,
+            ).strip()
+            if int(loaded_rows) != expected_rows:
+                raise ValueError(f"arXiv snapshot has {loaded_rows} rows, expected {expected_rows}")
             run(
                 *psql,
                 "-d",
@@ -208,13 +232,14 @@ def main():
     data = commands.add_parser("prepare-data")
     data.add_argument("source", type=Path)
     data.add_argument("output", type=Path)
+    data.add_argument("--rows", type=int, default=ROWS)
     snapshot = commands.add_parser("build-snapshot")
     snapshot.add_argument("inputs", type=Path)
     snapshot.add_argument("snapshot", type=Path)
     snapshot.add_argument("--pg-bin", type=Path, default=Path("/opt/postgresql/bin"))
     args = parser.parse_args()
     if args.operation == "prepare-data":
-        prepare_data(args.source, args.output)
+        prepare_data(args.source, args.output, rows=args.rows)
     else:
         build_snapshot(args.inputs, args.snapshot, args.pg_bin)
 

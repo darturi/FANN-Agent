@@ -61,9 +61,7 @@ def check_plan(plan, exact, table="reviews", index="reviews_hnsw"):
     if exact:
         if any(n["Node Type"] != "Seq Scan" for n in scans):
             raise ValueError("exact scoring requires a sequential scan")
-    elif any(
-        n["Node Type"] != "Index Scan" or n.get("Index Name") != index for n in scans
-    ):
+    elif any(n["Node Type"] != "Index Scan" or n.get("Index Name") != index for n in scans):
         raise ValueError("ANN scoring requires the declared HNSW index")
 
 
@@ -166,9 +164,7 @@ def membership(path, heap, index, rows, threshold, *, eligible=None):
         block, offset = map(int, str(tid).strip("()").split(","))
         if block < 0 or not 1 <= offset <= 512:
             raise ValueError("invalid tuple location")
-        values.append(
-            (block, offset - 1, identity in eligible)
-        )
+        values.append((block, offset - 1, identity in eligible))
     data = bytearray((max(b for b, _, _ in values) + 1) * 128)
     for block, offset, passing in values:
         byte, shift = block * 128 + offset // 4, (offset % 4) * 2
@@ -288,13 +284,14 @@ class Postgres:
             rows = self.keeper.execute(
                 f"SELECT ctid::text,{self.attribute},id FROM ONLY public.{self.table}"
             ).fetchall()
-            if len(rows) != config.get("rows", 247286) or len(rows) != 247286:
+            expected_rows = config.get("rows", 247_286)
+            if type(expected_rows) is not int or expected_rows < 1 or len(rows) != expected_rows:
                 raise ValueError(
-                    "instrumented engine requires the declared 247286-row static corpus"
+                    f"instrumented engine expected {expected_rows} static rows, found {len(rows)}"
                 )
             self.identity = self.keeper.execute(
-                "SELECT oid,relfilenode,relpages FROM pg_class "
-                "WHERE oid=%s::regclass", (f"public.{self.index}",)
+                "SELECT oid,relfilenode,relpages FROM pg_class WHERE oid=%s::regclass",
+                (f"public.{self.index}",),
             ).fetchone()
             self.eligible = {-1: {i for _, _, i in rows}}
             for t in self.conditions[1:]:
@@ -417,8 +414,8 @@ class Postgres:
             if hasattr(self, "identity"):
                 unchanged = (
                     self.keeper.execute(
-                        "SELECT oid,relfilenode,relpages FROM pg_class "
-                        "WHERE oid=%s::regclass", (f"public.{self.index}",)
+                        "SELECT oid,relfilenode,relpages FROM pg_class WHERE oid=%s::regclass",
+                        (f"public.{self.index}",),
                     ).fetchone()
                     == self.identity
                 )
