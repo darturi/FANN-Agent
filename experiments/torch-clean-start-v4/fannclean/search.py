@@ -97,10 +97,10 @@ def best_qualified(state, max_loss):
     )[1]
 
 
-def coverage_complete(state, limits):
+def coverage_complete(state, limits, conditions=FILTERS):
     rounds = sum(r["status"] == "complete" for r in state["rounds"])
     return rounds >= limits.minimum_rounds and set(state.get("observed_filters", [])) == set(
-        FILTERS
+        conditions
     )
 
 
@@ -115,6 +115,7 @@ def stopping_review(
     freeze_latency_target=None,
     preserve_unqualified_nomination=False,
     target_free=False,
+    conditions=FILTERS,
 ):
     required = {
         "alternatives_considered",
@@ -146,7 +147,7 @@ def stopping_review(
         )
     )
     development_freeze = target_free or freeze_latency_target is not None
-    adequate = coverage_complete(state, limits) and (
+    adequate = coverage_complete(state, limits, conditions) and (
         development_freeze or len(structures) >= limits.minimum_structures
     )
     if not adequate and (not exhausted or (development_freeze and candidate_id)):

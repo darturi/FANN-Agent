@@ -52,10 +52,13 @@ def compile_programs(bindings):
                     )
                 )
                 previous = cp
+            filter_id = -1
+            if name != "unfiltered":
+                filter_id = int(name[4:] if name.startswith("date") else name[5:])
             programs.append(
                 (
                     arm,
-                    -1 if name == "unfiltered" else int(name[5:]),
+                    filter_id,
                     start,
                     program["checkpoints"][-1],
                     policy["fuel"],

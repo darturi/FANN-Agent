@@ -14,9 +14,23 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 FILTERS = (-1, 743, 527, 310, 192, 108, 32)
+ARXIV_FILTERS = (-1, 1, 2, 3, 4, 5, 6)
 MIXED_TIMING = "interleaved_vectors_v2"
 AGENT_RECALL_LOSS_BUDGET = 0.05
 ROLES = {"development", "validation", "test", "excluded_historical"}
+
+
+def validate_date_ranges(ranges):
+    if type(ranges) is not dict or set(ranges) != {str(i) for i in ARXIV_FILTERS[1:]}:
+        raise ValueError("six arXiv timestamp windows are required")
+    for bounds in ranges.values():
+        if (
+            type(bounds) is not list
+            or len(bounds) != 2
+            or any(type(value) is not int or not -(2**63) <= value < 2**63 for value in bounds)
+            or bounds[0] > bounds[1]
+        ):
+            raise ValueError("timestamp windows require ordered inclusive bigint bounds")
 
 
 def canonical(value):
@@ -161,7 +175,10 @@ class Limits:
             raise ValueError("normal stopping requires multiple rounds and program structures")
 
 
-def validate_cases(cases):
+def validate_cases(cases, *, date_ranges=None):
+    filters = FILTERS if date_ranges is None else ARXIV_FILTERS
+    if date_ranges is not None:
+        validate_date_ranges(date_ranges)
     seen, groups = set(), {}
     for case in cases:
         if set(case) != {"handle", "group", "role", "filter", "vector"}:
@@ -169,12 +186,13 @@ def validate_cases(cases):
         h, g, role, t, vector = (case[k] for k in ("handle", "group", "role", "filter", "vector"))
         if not isinstance(h, str) or not h or h in seen or not isinstance(g, str) or not g:
             raise ValueError("unique nonempty query handles and groups required")
-        if role not in ROLES or type(t) is not int or t not in FILTERS:
+        if role not in ROLES or type(t) is not int or t not in filters:
             raise ValueError("invalid split or filter")
         if (
             not isinstance(vector, list)
             or not vector
             or not all(type(v) in (int, float) and math.isfinite(v) for v in vector)
+            or (date_ranges is not None and len(vector) != 384)
         ):
             raise ValueError("finite static vectors required")
         previous = groups.setdefault(g, (role, vector, set()))
@@ -182,14 +200,15 @@ def validate_cases(cases):
             raise ValueError("one vector/split and one case per condition per group required")
         previous[2].add(t)
         seen.add(h)
-    if not groups or any(v[2] != set(FILTERS) for v in groups.values()):
+    if not groups or any(v[2] != set(filters) for v in groups.values()):
         raise ValueError("each query group must include all seven conditions")
 
 
-def prepare(root, cases, limits=None, *, comparison=None):
+def prepare(root, cases, limits=None, *, comparison=None, date_ranges=None):
     """Creates no observations, baseline results, labels, cache, journal or candidate."""
     root = Path(root)
-    validate_cases(cases)
+    validate_cases(cases, date_ranges=date_ranges)
+    filters = FILTERS if date_ranges is None else ARXIV_FILTERS
     limits = limits or Limits()
     run_id = uuid.uuid4().hex
     paired = None
@@ -205,13 +224,14 @@ def prepare(root, cases, limits=None, *, comparison=None):
         groups.sort(key=lambda group: digest([paired["seed"], group]))
     aliases = {g: f"q{i:04d}" for i, g in enumerate(groups)}
     private = []
+    prefix = "v" if date_ranges is None else "d"
     for r in cases:
         group = aliases[r["group"]]
         private.append(
             {
                 **r,
                 "group": group,
-                "handle": group + ("-all" if r["filter"] < 0 else f"-v{r['filter']}"),
+                "handle": group + ("-all" if r["filter"] < 0 else f"-{prefix}{r['filter']}"),
             }
         )
     n, nt = len(private), sum(r["role"] == "test" for r in private)
@@ -221,13 +241,13 @@ def prepare(root, cases, limits=None, *, comparison=None):
     if paired:
         # Four quality/reference calls per case, then nine calls per case
         # and five filter/arm warmups per filter in each timing block.
-        final_worst = 4 * nt + paired.get("final_blocks", 2) * (9 * nt + 5 * len(FILTERS))
+        final_worst = 4 * nt + paired.get("final_blocks", 2) * (9 * nt + 5 * len(filters))
         if "reference_policy_sha256" in paired:
             # Both frozen policies receive quality audits and up to 16 forced-prefix vectors each.
             final_worst = (
                 4 * nt
-                + 2 * min(nt, 16 * len(FILTERS))
-                + paired.get("final_blocks", 2) * (11 * nt + 6 * len(FILTERS))
+                + 2 * min(nt, 16 * len(filters))
+                + paired.get("final_blocks", 2) * (11 * nt + 6 * len(filters))
             )
     if final_worst > limits.final_reserve:
         raise ValueError(f"final schedule needs {final_worst} reserved queries")
@@ -250,7 +270,8 @@ def prepare(root, cases, limits=None, *, comparison=None):
         **objective,
         "schema": "fannagent.clean-task.v1",
         "run_id": run_id,
-        "conditions": list(FILTERS),
+        "conditions": list(filters),
+        **({"update_date_ts_inclusive_ranges": date_ranges} if date_ranges is not None else {}),
         "limits": task_limits,
         "queries": [
             {k: r[k] for k in ("handle", "group", "filter")}
@@ -267,6 +288,7 @@ def prepare(root, cases, limits=None, *, comparison=None):
             "run_id": run_id,
             "limits": asdict(limits),
             "final_worst": final_worst,
+            **({"conditions": list(filters)} if date_ranges is not None else {}),
             **objective,
             **({"comparison": paired} if paired else {}),
         },

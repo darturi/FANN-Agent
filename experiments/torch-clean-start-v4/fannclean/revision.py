@@ -2,6 +2,8 @@
 
 from collections import defaultdict
 
+from fannagent.api.broad_policy import condition_name
+
 from .comparison import check_portfolio
 from .core import digest, write
 from .feedback import intact, panel_quality, preserves_quality
@@ -64,7 +66,7 @@ def investigate(controller, args):
         key=lambda row: (abs(row["checkpoint"] - point), row["handle"]),
     )[:2]
     selected = [failing, *peers]
-    predicate = "unfiltered" if failing["filter"] < 0 else f"votes{failing['filter']}"
+    predicate = condition_name(failing["filter"])
     schedule = candidate["policy"]["programs"][predicate]["checkpoints"]
     # Previous-frame features at the failure depend on the declared prefix schedule.
     checkpoints = [cp for cp in schedule if cp <= point] + points

@@ -3,7 +3,7 @@
 import json
 import uuid
 
-from fannagent.api.broad_policy import validate
+from fannagent.api.broad_policy import condition_name, validate
 
 from .comparison import dispatch, panels
 from .core import digest, write
@@ -286,7 +286,7 @@ def guard_failed_cells(controller, cid):
     by_condition = {}
     for cell in repair_brief(controller, cid):
         t = cell["filter"]
-        by_condition.setdefault("unfiltered" if t < 0 else f"votes{t}", []).append(
+        by_condition.setdefault(condition_name(t), []).append(
             cell["checkpoint"]
         )
     for condition, points in by_condition.items():

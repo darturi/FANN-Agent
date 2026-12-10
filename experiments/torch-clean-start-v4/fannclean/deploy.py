@@ -7,8 +7,20 @@ import subprocess
 import time
 from pathlib import Path
 
+from fannagent.api.broad_policy import condition_name
+
 from . import EXPERIMENT, PROJECT
-from .core import digest, final_inputs, prepare, read, seal_initial, sha, write
+from .core import (
+    ARXIV_FILTERS,
+    FILTERS,
+    digest,
+    final_inputs,
+    prepare,
+    read,
+    seal_initial,
+    sha,
+    write,
+)
 from .engine import bindings, empty
 
 NEUTRAL_STUDY = (
@@ -40,7 +52,7 @@ Datum fannclean_prewarm_index(PG_FUNCTION_ARGS) {
 """
 
 
-def software_tree(source, target):
+def software_tree(source, target, *, date_filters=False):
     """Copy software, replacing every fitted policy header with data-free stubs."""
     source, target = Path(source), Path(target)
     if any(p.is_symlink() for p in source.rglob("*")):
@@ -75,6 +87,15 @@ def software_tree(source, target):
     text, n = re.subn(pattern, "(arm != 10 && !FannbenchV3ArmDeclared(arm))", text)
     if n != 1 and text.count("(arm != 10 && !FannbenchV3ArmDeclared(arm))") != 1:
         raise ValueError("legacy-arm isolation patch did not match exactly")
+    if date_filters:
+        old = (
+            r"\(threshold != -1 && threshold != 743 && threshold != 527 && threshold != 310 &&\s+"
+            r"threshold != 192 && threshold != 108 && threshold != 32\)"
+        )
+        allowed = "(" + " && ".join(f"threshold != {i}" for i in ARXIV_FILTERS) + ")"
+        text, matches = re.subn(old, allowed, text)
+        if matches != 1:
+            raise ValueError("native arXiv condition binding did not match the qualified engine")
     p.write_text(text)
     if "PG_FUNCTION_INFO_V1(fannclean_prewarm_index);" not in text:
         p.write_text(text + PREWARM)
@@ -218,12 +239,14 @@ def package(
     database_user=None,
     comparison=None,
     asset_stage=None,
+    date_ranges=None,
 ):
     """Offline preparation only. No Docker, database, provider or scheduler invocation."""
     root = Path(root).resolve()
     if asset_stage is not None:
         if any(
-            v is not None for v in (engine_source, snapshot, image, research_image, database_user)
+            v is not None
+            for v in (engine_source, snapshot, image, research_image, database_user, date_ranges)
         ):
             raise ValueError("choose a recorded static asset stage or provide explicit assets")
         deployment, snapshot_seal, database_user, engine_source = recorded_assets(asset_stage)
@@ -253,7 +276,7 @@ def package(
         raise ValueError("output must be separate from static source/input trees")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", research_image):
         raise ValueError("offline research image must be pinned by digest")
-    task = prepare(root, cases, limits, comparison=comparison)
+    task = prepare(root, cases, limits, comparison=comparison, date_ranges=date_ranges)
     code = root / "code"
     if (PROJECT / "host-vendor").is_dir():
         shutil.copytree(
@@ -276,7 +299,7 @@ def package(
         code / "experiments/filtered-ann-protocol-v3/fannproto3",
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
     )
-    software_tree(engine_source, root / "private/engine")
+    software_tree(engine_source, root / "private/engine", date_filters=date_ranges is not None)
     api = root / "agent/api"
     shutil.copyfile(PROJECT / "src/fannagent/api/broad_policy.py", api / "broad_contract.py")
     from .comparison import INDEPENDENT_MODE
@@ -292,6 +315,8 @@ def package(
     }
     if database_user:
         backend["database_user"] = database_user
+    if date_ranges is not None:
+        backend.update(database="arxiv_titles", date_ranges=date_ranges)
     write(root / "private/backend.json", backend)
     write(root / "deployment.json", deployment)
     # Snapshot identity covers every byte, not a past measurement-derived summary.
@@ -325,11 +350,15 @@ def compile_request(root, directory, payload, final_manifest=None):
     from fannproto3.compiler import compile_programs
 
     root, directory = Path(root), Path(directory)
-    assigned = bindings(payload)
+    conditions = read(root / "config.json").get("conditions", FILTERS)
+    assigned = bindings(payload, conditions)
     if payload["kind"] == "final":
         refs = final_inputs(root, payload["policies"][0], final_manifest)["comparison"]
+        allowed = {condition_name(t) for t in conditions}
         for name in ("oracle_full", "oracle_test"):
             if name in refs:
+                if not set(refs[name]["programs"]) <= allowed:
+                    raise ValueError("reference policy has a condition outside the sealed workload")
                 assigned[name] = (refs[name], False)
     arms = {name: 60 + i for i, name in enumerate(assigned)}
     entries = [

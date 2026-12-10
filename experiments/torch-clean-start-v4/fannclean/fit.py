@@ -6,10 +6,10 @@ from collections import defaultdict
 import numpy as np
 
 try:
-    from broad_contract import FEATURES, validate
+    from broad_contract import FEATURES, condition_name, validate
     from recall import recall_metrics
 except ImportError:
-    from fannagent.api.broad_policy import FEATURES, validate
+    from fannagent.api.broad_policy import FEATURES, condition_name, validate
 
     from .recall import recall_metrics
 
@@ -323,7 +323,7 @@ def fit(
         root = False
         for cp, node in reversed(nodes):
             root = ["if", ["eq", ["feature", "checkpoint"], cp], node, root]
-        programs["unfiltered" if t < 0 else f"votes{t}"] = {
+        programs[condition_name(t)] = {
             "checkpoints": checkpoints,
             "root": root,
             "updates": {},

@@ -23,6 +23,7 @@ def main():
     prep.add_argument("--limits", type=Path)
     prep.add_argument("--database-user")
     prep.add_argument("--comparison-plan", type=Path)
+    prep.add_argument("--date-ranges", type=Path, help="Six sealed arXiv timestamp windows")
     pair = sub.add_parser("compare", help="Compare independently finalized paired run reports")
     pair.add_argument("reports", nargs="+", type=Path)
     for name in ("run-agent", "run-scripted", "finalize", "status"):
@@ -55,6 +56,7 @@ def main():
             database_user=a.database_user,
             comparison=read(a.comparison_plan) if a.comparison_plan else None,
             asset_stage=a.static_asset_stage,
+            date_ranges=read(a.date_ranges) if a.date_ranges else None,
         )
         print(
             json.dumps(
