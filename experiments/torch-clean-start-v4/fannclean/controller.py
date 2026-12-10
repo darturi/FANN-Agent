@@ -390,6 +390,7 @@ class Controller:
         self.budget_status = budget_status
         config = read(self.root / "config.json")
         self.run_id, self.limits = config["run_id"], Limits(**config["limits"])
+        self.conditions = config.get("conditions", FILTERS)
         self.max_loss = config.get("max_relative_mean_recall_loss")
         self.comparison = config.get("comparison")
         mode = (self.comparison or {}).get("mode")
@@ -742,7 +743,9 @@ class Controller:
                 "worker": self.client.status(),
                 "model": self.budget_status(),
                 "observed_conditions": self.state["observed_filters"],
-                "unobserved_conditions": sorted(set(FILTERS) - set(self.state["observed_filters"])),
+                "unobserved_conditions": sorted(
+                    set(self.conditions) - set(self.state["observed_filters"])
+                ),
                 "plans": self.state["plans"],
                 "rounds": self.state["rounds"],
                 "candidates": {
@@ -1037,6 +1040,7 @@ Path({metadata!r}).write_text(json.dumps(answer, allow_nan=False))
                 preserve_unqualified_nomination=self.per_filter_timing_margin is not None
                 and not self.target_free,
                 target_free=self.target_free,
+                conditions=self.conditions,
             )
             if (
                 self.breadth
@@ -1100,7 +1104,7 @@ Path({metadata!r}).write_text(json.dumps(answer, allow_nan=False))
         self.state["terminal"] = disposition
 
     def freeze_at_budget_limit(self, reason):
-        if not self.target_free or not coverage_complete(self.state, self.limits):
+        if not self.target_free or not coverage_complete(self.state, self.limits, self.conditions):
             return
         incumbent = self.qualified_incumbent()
         if incumbent:

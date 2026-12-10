@@ -15,6 +15,16 @@ from typing import Any
 
 SCHEMA = "fannagent.broad-stop.v3"
 FILTERS = ("unfiltered", "votes743", "votes527", "votes310", "votes192", "votes108", "votes32")
+DATE_FILTERS = tuple(f"date{i}" for i in range(1, 7))
+
+
+def condition_name(condition):
+    if condition == -1:
+        return "unfiltered"
+    name = f"date{condition}"
+    return name if name in DATE_FILTERS else f"votes{condition}"
+
+
 FEATURES = (
     "checkpoint",
     "layer0_distance_evaluations",
@@ -99,7 +109,8 @@ def validate(policy: dict) -> dict:
     slots = policy["state_slots"]
     check(type(slots) is int and 0 <= slots <= MAX_STATE, "query-state size out of range")
     check(
-        type(policy["programs"]) is dict and set(policy["programs"]) <= set(FILTERS),
+        type(policy["programs"]) is dict
+        and set(policy["programs"]) <= set(FILTERS + DATE_FILTERS),
         "unsupported predicate",
     )
     count = 0

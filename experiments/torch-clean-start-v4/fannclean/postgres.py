@@ -19,10 +19,11 @@ from fannagent.api.broad_policy import (
     Executable,
     PolicyError,
     compile_graph,
+    condition_name,
     start,
 )
 
-from .core import FILTERS, digest, read, sha, write
+from .core import ARXIV_FILTERS, FILTERS, digest, read, sha, validate_date_ranges, write
 
 FUNCTIONS = """
 CREATE SCHEMA IF NOT EXISTS fannagent;
@@ -43,7 +44,7 @@ AS '$libdir/vector','fannclean_terminal_work' LANGUAGE C VOLATILE;
 """
 
 
-def check_plan(plan, exact):
+def check_plan(plan, exact, table="reviews", index="reviews_hnsw"):
     nodes = []
 
     def visit(node):
@@ -52,7 +53,7 @@ def check_plan(plan, exact):
             visit(child)
 
     visit(plan[0]["Plan"])
-    scans = [n for n in nodes if n.get("Relation Name") == "reviews"]
+    scans = [n for n in nodes if n.get("Relation Name") == table]
     if not scans or any(
         n.get("Parallel Aware") or n.get("Node Type", "").startswith("Gather") for n in nodes
     ):
@@ -61,7 +62,7 @@ def check_plan(plan, exact):
         if any(n["Node Type"] != "Seq Scan" for n in scans):
             raise ValueError("exact scoring requires a sequential scan")
     elif any(
-        n["Node Type"] != "Index Scan" or n.get("Index Name") != "reviews_hnsw" for n in scans
+        n["Node Type"] != "Index Scan" or n.get("Index Name") != index for n in scans
     ):
         raise ValueError("ANN scoring requires the declared HNSW index")
 
@@ -104,7 +105,7 @@ def verify_vm(policy, force, threshold, audit, actual_cp, compiled=None):
     graph = compile_graph(policy) if graph is None else graph
     vm = Executable(graph) if vm is None else vm
     state = start(graph)
-    predicate = "unfiltered" if threshold < 0 else f"votes{threshold}"
+    predicate = condition_name(threshold)
     steps = graph["programs"].get(predicate, {}).get("steps", {})
     active_points = sorted(k for k, step in steps.items() if step["mask"])
     expected_cp, previous = 0, 0
@@ -155,14 +156,18 @@ def verify_vm(policy, force, threshold, audit, actual_cp, compiled=None):
         raise ValueError("native stop differs from reference VM")
 
 
-def membership(path, heap, index, rows, threshold):
+def membership(path, heap, index, rows, threshold, *, eligible=None):
+    if eligible is None:
+        eligible = {
+            i for _, votes, i in rows if threshold < 0 or votes is not None and votes >= threshold
+        }
     values = []
-    for tid, votes, _ in rows:
+    for tid, _, identity in rows:
         block, offset = map(int, str(tid).strip("()").split(","))
         if block < 0 or not 1 <= offset <= 512:
             raise ValueError("invalid tuple location")
         values.append(
-            (block, offset - 1, threshold < 0 or votes is not None and votes >= threshold)
+            (block, offset - 1, identity in eligible)
         )
     data = bytearray((max(b for b, _, _ in values) + 1) * 128)
     for block, offset, passing in values:
@@ -194,6 +199,13 @@ class Postgres:
 
         config = read(self.root / "private/backend.json")
         self.config = config
+        self.date_ranges = config.get("date_ranges")
+        if self.date_ranges is not None:
+            validate_date_ranges(self.date_ranges)
+        self.table = "arxiv_titles" if self.date_ranges is not None else "reviews"
+        self.index = f"{self.table}_hnsw"
+        self.attribute = "update_date_ts" if self.date_ranges is not None else "total_votes"
+        self.conditions = ARXIV_FILTERS if self.date_ranges is not None else FILTERS
         self.work = self.directory / "work"
         self.work.mkdir()
         self.pgdata = self.work / "pgdata"
@@ -241,19 +253,20 @@ class Postgres:
                 port=55432,
                 dbname=config.get("database", "torch_reviews"),
                 user=config.get("database_user"),
+                client_encoding="UTF8",
             )
             self.keeper = self.stack.enter_context(connect(self.dsn, autocommit=True))
             tables = self.keeper.execute(
                 "SELECT schemaname,tablename FROM pg_tables "
                 "WHERE schemaname NOT IN ('pg_catalog','information_schema')"
             ).fetchall()
-            if set(tables) != {("public", "reviews")}:
+            if set(tables) != {("public", self.table)}:
                 raise ValueError(
                     "snapshot contains non-task tables; no prior empirical tables allowed"
                 )
             self.keeper.execute(FUNCTIONS)
             prewarmed = self.keeper.execute(
-                "SELECT fannagent.prewarm_index('public.reviews_hnsw'::regclass)"
+                "SELECT fannagent.prewarm_index(%s::regclass)", (f"public.{self.index}",)
             ).fetchone()[0]
             write(
                 self.directory / "buffer-warmup.json",
@@ -266,13 +279,14 @@ class Postgres:
             )
             self.stack.enter_context(self.keeper.transaction())
             self.keeper.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-            self.keeper.execute("LOCK TABLE public.reviews IN SHARE MODE NOWAIT")
+            self.keeper.execute(f"LOCK TABLE public.{self.table} IN SHARE MODE NOWAIT")
             self.snapshot = self.keeper.execute("SELECT pg_export_snapshot()").fetchone()[0]
             heap, index = self.keeper.execute(
-                "SELECT 'public.reviews'::regclass::oid,'public.reviews_hnsw'::regclass::oid"
+                "SELECT %s::regclass::oid,%s::regclass::oid",
+                (f"public.{self.table}", f"public.{self.index}"),
             ).fetchone()
             rows = self.keeper.execute(
-                "SELECT ctid::text,total_votes,id FROM ONLY public.reviews"
+                f"SELECT ctid::text,{self.attribute},id FROM ONLY public.{self.table}"
             ).fetchall()
             if len(rows) != config.get("rows", 247286) or len(rows) != 247286:
                 raise ValueError(
@@ -280,14 +294,19 @@ class Postgres:
                 )
             self.identity = self.keeper.execute(
                 "SELECT oid,relfilenode,relpages FROM pg_class "
-                "WHERE oid='public.reviews_hnsw'::regclass"
+                "WHERE oid=%s::regclass", (f"public.{self.index}",)
             ).fetchone()
-            self.eligible = {
-                t: {i for _, votes, i in rows if t < 0 or votes is not None and votes >= t}
-                for t in FILTERS
-            }
-            for t in FILTERS:
-                membership(self.work / f"membership-{t}.bin", heap, index, rows, t)
+            self.eligible = {-1: {i for _, _, i in rows}}
+            for t in self.conditions[1:]:
+                lower, upper = (
+                    (t, 2**63 - 1) if self.date_ranges is None else self.date_ranges[str(t)]
+                )
+                self.eligible[t] = {
+                    i for _, value, i in rows if value is not None and lower <= value <= upper
+                }
+            for t, eligible in self.eligible.items():
+                path = self.work / f"membership-{t}.bin"
+                membership(path, heap, index, rows, t, eligible=eligible)
             self.readers = [
                 self.stack.enter_context(connect(self.dsn, autocommit=True)) for _ in range(4)
             ]
@@ -328,9 +347,8 @@ class Postgres:
             c.execute("SELECT fannagent.v3_audit_enable(%s)", (audit,))
             if arm is not None:
                 c.execute(
-                    "SELECT fannagent.study_attach("
-                    "'public.reviews','public.reviews_hnsw',%s,%s,%s)",
-                    (t, arm, len(self.eligible[t])),
+                    "SELECT fannagent.study_attach(%s::regclass,%s::regclass,%s,%s,%s)",
+                    (f"public.{self.table}", f"public.{self.index}", t, arm, len(self.eligible[t])),
                 )
             if family == "forced":
                 c.execute("SELECT fannagent.oracle_set(%s)", (checkpoint,))
@@ -341,11 +359,15 @@ class Postgres:
             else:
                 c.execute("SET LOCAL enable_seqscan=off")
             vector = "[" + ",".join(format(float(v), ".9g") for v in case["vector"]) + "]"
-            query = "SELECT id,embedding <=> %s::vector AS distance FROM public.reviews"
+            query = f"SELECT id,embedding <=> %s::vector AS distance FROM public.{self.table}"
             params = [vector]
             if t >= 0:
-                query += " WHERE total_votes >= %s"
-                params.append(t)
+                if self.date_ranges is None:
+                    query += " WHERE total_votes >= %s"
+                    params.append(t)
+                else:
+                    query += " WHERE update_date_ts BETWEEN %s AND %s"
+                    params.extend(self.date_ranges[str(t)])
             query += " ORDER BY embedding <=> %s::vector"
             params.append(vector)
             query += " FETCH FIRST 10 ROWS WITH TIES" if family == "exact" else " LIMIT 10"
@@ -353,7 +375,7 @@ class Postgres:
                 plan = c.execute(
                     "EXPLAIN (FORMAT JSON) " + query, params, prepare=False
                 ).fetchone()[0]
-                check_plan(plan, family == "exact")
+                check_plan(plan, family == "exact", self.table, self.index)
                 self.checked_plans.add((family, t))
             begin = perf_counter_ns()
             result = [[i, float(d)] for i, d in c.execute(query, params, prepare=False).fetchall()]
@@ -396,7 +418,7 @@ class Postgres:
                 unchanged = (
                     self.keeper.execute(
                         "SELECT oid,relfilenode,relpages FROM pg_class "
-                        "WHERE oid='public.reviews_hnsw'::regclass"
+                        "WHERE oid=%s::regclass", (f"public.{self.index}",)
                     ).fetchone()
                     == self.identity
                 )

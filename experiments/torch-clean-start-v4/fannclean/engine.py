@@ -3,7 +3,14 @@
 import math
 from pathlib import Path
 
-from fannagent.api.broad_policy import DECIDE, FEATURES, feature_mask, sum_masks, validate
+from fannagent.api.broad_policy import (
+    DECIDE,
+    FEATURES,
+    condition_name,
+    feature_mask,
+    sum_masks,
+    validate,
+)
 
 from .core import (
     FILTERS,
@@ -31,7 +38,7 @@ def empty():
     }
 
 
-def capture_policy(points, features):
+def capture_policy(points, features, conditions=FILTERS):
     root = ["available", ["feature", features[0]]]
     for feature in features[1:]:
         # The capture arm always continues, so its decision is irrelevant.
@@ -42,27 +49,32 @@ def capture_policy(points, features):
         **empty(),
         "name": "requested-observations",
         "programs": {
-            ("unfiltered" if t < 0 else f"votes{t}"): {
+            condition_name(t): {
                 "checkpoints": points,
                 "root": root,
                 "updates": {},
             }
-            for t in (-1, 743, 527, 310, 192, 108, 32)
+            for t in conditions
         },
     }
 
 
-def bindings(payload):
+def bindings(payload, conditions=FILTERS):
     only_quality = (
         payload["kind"] in ("screen_quality", "intermediate", "revision")
         and "blocks" not in payload
     )
     result = {} if only_quality else {"empty": (empty(), False)}
     if payload["kind"] in ("acquire", "profile"):
-        result["capture"] = (capture_policy(payload["checkpoints"], payload["features"]), True)
+        result["capture"] = (
+            capture_policy(payload["checkpoints"], payload["features"], conditions), True
+        )
     else:
+        allowed = {condition_name(t) for t in conditions}
         for i, policy in enumerate(payload["policies"]):
             validate(policy)
+            if not set(policy["programs"]) <= allowed:
+                raise ValueError("policy names a condition outside the sealed workload")
             result[f"candidate:{i}"] = (policy, False)
             if not only_quality:
                 result[f"matched:{i}"] = (policy, True)
@@ -81,6 +93,7 @@ class Engine:
         self.root, self.factory = Path(root), factory
         config = read(self.root / "config.json")
         self.run_id, self.limits = config["run_id"], Limits(**config["limits"])
+        self.conditions = config.get("conditions", FILTERS)
         self.max_loss = config.get("max_relative_mean_recall_loss")
         self.cases = {r["handle"]: r for r in read(self.root / "private/cases.json")}
         self.intermediate_groups, self.repair_groups = set(), set()
@@ -147,7 +160,7 @@ class Engine:
                 raise ValueError("the intermediate panel is reserved for confirmation")
             if any(self.cases[h]["group"] in fresh_groups for h in original):
                 raise ValueError("original failures and fresh groups must be disjoint")
-            if len(handles) != len(fresh_groups) * len(FILTERS) or any(
+            if len(handles) != len(fresh_groups) * len(self.conditions) or any(
                 (self.root / "private/cache" / (digest(h) + ".json")).exists() for h in handles
             ):
                 raise ValueError("revision requires complete, previously unmeasured vector groups")
@@ -288,7 +301,7 @@ class Engine:
             timed = min(timed, 96 * 7)
         elif kind == "revision":
             timed = len(payload["handles"])
-            if timed < 2 * len(FILTERS):
+            if timed < 2 * len(self.conditions):
                 raise ValueError("timed transfer requires at least two fresh vector groups")
         return cases, quality_bound + blocks * timed * (5 + 4 * len(policies)) + blocks * len(
             conditions
@@ -321,7 +334,7 @@ class Engine:
             }
             fresh_reserve = self.repair_groups - used
             cases.sort(key=lambda c: (c["group"] in fresh_reserve, c["group"]))
-        program_bindings = bindings(payload)
+        program_bindings = bindings(payload, self.conditions)
         oracles = []
         if final:
             refs = final_manifest["comparison"]
@@ -569,9 +582,7 @@ class Engine:
                             continue
                         if not final:
                             artifact = payload["policies"][int(family.split(":")[1])]
-                            predicate = (
-                                "unfiltered" if case["filter"] < 0 else f"votes{case['filter']}"
-                            )
+                            predicate = condition_name(case["filter"])
                             actual["observation_schedule"] = (
                                 artifact["programs"].get(predicate, {}).get("checkpoints", [])
                             )
