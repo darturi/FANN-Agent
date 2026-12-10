@@ -31,9 +31,10 @@ original clean-start evaluation and the frozen-policy repeat on a second Torch
 node.
 
 The arXiv workload uses Qdrant's 384-dimensional filtered ANN benchmark release.
-Preparation checks the archive SHA-256, selects 247,286 source rows by a seeded
-hash of their zero-based positions, and keeps that source order for PostgreSQL
-ingest. The six inclusive `update_date_ts` windows are centered on the sample's
+Preparation checks the archive SHA-256 and selects 247,286 source rows by
+default. It ranks rows by a seeded hash of their zero-based positions and
+ingests the selected rows in source order. The six inclusive
+`update_date_ts` windows are centered on the sample's
 median rank and target passing fractions of 1%, 2%, 5%, 10%, 20%, and 50%. The
 manifest records actual passing counts because dates can tie at a boundary.
 The seventh condition is unfiltered. Each published date-range query vector is
@@ -50,6 +51,12 @@ and save the filtered `arxiv.tar.gz` under `source/`. From the repo root, includ
 python -m fannclean.arxiv prepare-data source inputs
 python -m fannclean.arxiv build-snapshot inputs /database-snapshot
 ```
+
+Pass `--rows 1000000` to `prepare-data` to extend the sample to 1M rows with the
+same ranking and query split. The larger manifest records the original sample's
+row hash, and the date windows are recomputed for the same target selectivities.
+Use the manifest row count as `fannclean prepare --rows` when preparing the
+larger snapshot for evaluation.
 
 Run snapshot construction as an unprivileged user inside the Linux benchmark
 runtime with PostgreSQL 17.11 and pgvector 0.8.6 available. It writes a stopped

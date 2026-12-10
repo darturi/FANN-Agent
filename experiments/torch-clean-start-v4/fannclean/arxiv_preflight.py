@@ -58,6 +58,7 @@ def prepare_stage(root, inputs, engine, snapshot, runtime, research_image, group
         research_image,
         database_user="arxiv",
         date_ranges=read(inputs / "date-ranges.json"),
+        rows=manifest["rows"],
     )
     verify_package(root)
     directory = root / "probe"

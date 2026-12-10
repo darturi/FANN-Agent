@@ -1,0 +1,226 @@
+{
+  "fuel": 1000000,
+  "name": "stable-v3",
+  "programs": {
+    "date1": {
+      "checkpoints": [],
+      "root": false,
+      "updates": {}
+    },
+    "date2": {
+      "checkpoints": [],
+      "root": false,
+      "updates": {}
+    },
+    "date3": {
+      "checkpoints": [
+        32,
+        64
+      ],
+      "root": [
+        "and",
+        [
+          "ge",
+          [
+            "feature",
+            "checkpoint"
+          ],
+          64
+        ],
+        [
+          "and",
+          [
+            "ge",
+            [
+              "feature",
+              "qualifying_count"
+            ],
+            10
+          ],
+          [
+            "eq",
+            [
+              "coalesce",
+              [
+                "feature",
+                "top10_new_since_previous"
+              ],
+              99
+            ],
+            0
+          ]
+        ]
+      ],
+      "updates": {}
+    },
+    "date4": {
+      "checkpoints": [
+        16,
+        32,
+        64
+      ],
+      "root": [
+        "and",
+        [
+          "ge",
+          [
+            "feature",
+            "checkpoint"
+          ],
+          32
+        ],
+        [
+          "and",
+          [
+            "ge",
+            [
+              "feature",
+              "qualifying_count"
+            ],
+            10
+          ],
+          [
+            "eq",
+            [
+              "coalesce",
+              [
+                "feature",
+                "top10_new_since_previous"
+              ],
+              99
+            ],
+            0
+          ]
+        ]
+      ],
+      "updates": {}
+    },
+    "date5": {
+      "checkpoints": [
+        8,
+        16,
+        32
+      ],
+      "root": [
+        "and",
+        [
+          "ge",
+          [
+            "feature",
+            "checkpoint"
+          ],
+          16
+        ],
+        [
+          "and",
+          [
+            "ge",
+            [
+              "feature",
+              "qualifying_count"
+            ],
+            10
+          ],
+          [
+            "eq",
+            [
+              "coalesce",
+              [
+                "feature",
+                "top10_new_since_previous"
+              ],
+              99
+            ],
+            0
+          ]
+        ]
+      ],
+      "updates": {}
+    },
+    "date6": {
+      "checkpoints": [
+        8,
+        16
+      ],
+      "root": [
+        "and",
+        [
+          "ge",
+          [
+            "feature",
+            "checkpoint"
+          ],
+          16
+        ],
+        [
+          "and",
+          [
+            "ge",
+            [
+              "feature",
+              "qualifying_count"
+            ],
+            10
+          ],
+          [
+            "eq",
+            [
+              "coalesce",
+              [
+                "feature",
+                "top10_new_since_previous"
+              ],
+              99
+            ],
+            0
+          ]
+        ]
+      ],
+      "updates": {}
+    },
+    "unfiltered": {
+      "checkpoints": [
+        8,
+        16
+      ],
+      "root": [
+        "and",
+        [
+          "ge",
+          [
+            "feature",
+            "checkpoint"
+          ],
+          16
+        ],
+        [
+          "and",
+          [
+            "ge",
+            [
+              "feature",
+              "qualifying_count"
+            ],
+            10
+          ],
+          [
+            "eq",
+            [
+              "coalesce",
+              [
+                "feature",
+                "top10_new_since_previous"
+              ],
+              99
+            ],
+            0
+          ]
+        ]
+      ],
+      "updates": {}
+    }
+  },
+  "rationale": "As stable-v2 but date2 runs natively: its checks measured net-negative (-0.6%) in c2 confirmation.",
+  "schema": "fannagent.broad-stop.v3",
+  "state_slots": 0
+}
